@@ -1,12 +1,68 @@
 import re
 import subprocess
 import os
+import json
 
 cpu_driver = None
 gpu_driver = None
 bluetooth = None
 intel_graphics = None
-mode = -1
+mode = None
+building = False
+
+base = """CONFIG_64BIT=y
+CONFIG_MODULES=y
+CONFIG_EXPERT=y
+CONFIG_PRINTK=y
+CONFIG_BINFMT_ELF=y
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_TMPFS=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_UNIX=y
+CONFIG_INOTIFY_USER=y
+CONFIG_BLK_DEV=y
+CONFIG_BLOCK=y
+CONFIG_MULTIUSER=y
+CONFIG_FUTEX=y
+CONFIG_EPOLL=y
+CONFIG_POSIX_TIMERS=y
+CONFIG_SHMEM=y
+CONFIG_AIO=y
+CONFIG_ADVISE_SYSCALLS=y
+CONFIG_SIGNALFD=y
+CONFIG_TIMERFD=y
+CONFIG_EVENTFD=y
+CONFIG_PROC_SYSCTL=y
+CONFIG_TTY=y
+CONFIG_UNIX98_PTYS=y
+CONFIG_EXT4_FS=y
+CONFIG_ISO9660_FS=y
+CONFIG_VFAT_FS=y
+CONFIG_FW_LOADER=y
+CONFIG_PCI=y
+CONFIG_ATA=y
+CONFIG_SATA_AHCI=y
+CONFIG_NVME_CORE=y
+CONFIG_BLK_DEV_NVME=y
+CONFIG_SCSI=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_USB=y
+CONFIG_USB_XHCI_HCD=y
+CONFIG_USB_EHCI_HCD=y
+CONFIG_USB_STORAGE=y
+CONFIG_HID=y
+CONFIG_HID_GENERIC=y
+CONFIG_USB_HID=y
+CONFIG_INPUT=y
+CONFIG_INPUT_KEYBOARD=y
+CONFIG_INPUT_MOUSE=y
+CONFIG_NET=y
+CONFIG_PACKET=y
+CONFIG_INET=y
+CONFIG_IPV6=y""".splitlines()
 
 packages = ["build-essential", "flex", "bison", "libssl-dev","libelf-dev", "dwarves", "bc", "cpio", "python3","libncurses-dev", "fakeroot", "git"]
 v = -1
@@ -191,7 +247,7 @@ if mode == 1:
     if v != "7.4-rc4":
         version = f"https://cdn.kernel.org/pub/linux/kernel/v{pref}.x/linux-{v}.tar.xz"
         subprocess.run(["wget", "-c", version], check=True)
-        subprocess.run(["rm", "-rf", "~/l3c/wget-log"])
+        subprocess.run(["rm", "-rf", os.path.expanduser(f"~/l3c/{name_tar}.tar.xz")]
     print ("Sucсessful download core")
     bluetooth = (input("Do you need bluetooth? [y/n]").lower())
     if bluetooth == "y":
@@ -212,59 +268,7 @@ CONFIG_DRM_I915=y"""
     os.chdir(os.path.expanduser (f"~/l3c/{name_tar}"))
     subprocess.run(["rm", "-rf", (f"~/l3c/{name_tar}.tar.xz")])
 
-    config = f"""CONFIG_64BIT=y
-CONFIG_MODULES=y
-CONFIG_EXPERT=y
-CONFIG_PRINTK=y
-CONFIG_BINFMT_ELF=y
-CONFIG_BINFMT_SCRIPT=y
-CONFIG_PROC_FS=y
-CONFIG_SYSFS=y
-CONFIG_TMPFS=y
-CONFIG_DEVTMPFS=y
-CONFIG_DEVTMPFS_MOUNT=y
-CONFIG_UNIX=y
-CONFIG_INOTIFY_USER=y
-CONFIG_BLK_DEV=y
-CONFIG_BLOCK=y
-CONFIG_MULTIUSER=y
-CONFIG_FUTEX=y
-CONFIG_EPOLL=y
-CONFIG_POSIX_TIMERS=y
-CONFIG_SHMEM=y
-CONFIG_AIO=y
-CONFIG_ADVISE_SYSCALLS=y
-CONFIG_SIGNALFD=y
-CONFIG_TIMERFD=y
-CONFIG_EVENTFD=y
-CONFIG_PROC_SYSCTL=y
-CONFIG_TTY=y
-CONFIG_UNIX98_PTYS=y
-CONFIG_EXT4_FS=y
-CONFIG_ISO9660_FS=y
-CONFIG_VFAT_FS=y
-CONFIG_FW_LOADER=y
-CONFIG_PCI=y
-CONFIG_ATA=y
-CONFIG_SATA_AHCI=y
-CONFIG_NVME_CORE=y
-CONFIG_BLK_DEV_NVME=y
-CONFIG_SCSI=y
-CONFIG_BLK_DEV_SD=y
-CONFIG_USB=y
-CONFIG_USB_XHCI_HCD=y
-CONFIG_USB_EHCI_HCD=y
-CONFIG_USB_STORAGE=y
-CONFIG_HID=y
-CONFIG_HID_GENERIC=y
-CONFIG_USB_HID=y
-CONFIG_INPUT=y
-CONFIG_INPUT_KEYBOARD=y
-CONFIG_INPUT_MOUSE=y
-CONFIG_NET=y
-CONFIG_PACKET=y
-CONFIG_INET=y
-CONFIG_IPV6=y
+    config = f"""{base}
 {bluetooth}
 {cpu_driver}
 {gpu_driver}
@@ -300,12 +304,107 @@ CONFIG_IPV6=y
     else:
         print("Abort")
 elif mode == 2:
-    print("This mode will be available in future updates.")
-    #name_tar = f"linux-{v}"
-    #os.chdir(os.path.expanduser (f"~/Downloads"))
-    #subprocess.run(["tar", "xf", f"{name_tar}.tar.xz"], check=True)
-    #os.chdir(os.path.expanduser (f"~/Downloads/{name_tar}"))
-    #subprocess.run(["make", "tinyconfig"])
-    #subprocess.run(["make", "mrproper"])
+    print("Which kernel version you want use?")
+    download_core()
+    v = input(":")
+    pref = v[:1]
+    if v != "7.4-rc4":
+        version = f"https://cdn.kernel.org/pub/linux/kernel/v{pref}.x/linux-{v}.tar.xz"
+        subprocess.run(["wget", "-c", version], check=True)
+        subprocess.run(["rm", "-rf", "~/l3c/wget-log"])
+    print ("Sucсessful download core")
+    name_tar = f"linux-{v}"
+    subprocess.run(["tar", "xf", os.path.expanduser(f"~/l3c/{name_tar}.tar.xz")], check=True)
+    os.chdir(os.path.expanduser (f"~/l3c/{name_tar}"))
+    subprocess.run(["rm", "-rf", os.path.expanduser(f"~/l3c/{name_tar}.tar.xz")])
+    os.chdir(os.path.expanduser (f"~/l3c"))
+    DATA = json.load(open("drivers.json", encoding="utf-8"))
+
+    DEVICES = {
+        "CPU":       ("cpu", ["intel_other", "amd_other", "arm_soc", "cpu_frequency"]),
+        "GPU":       ("gpu", ["intel_cpu", "amd_cpu", "amd_nvidia", "arm_gpu", "virtual_gpu"]),
+        "Audio":     ("unclassified", ["audio_hda", "audio_sof", "audio_acp", "audio_soc",
+                                       "audio_pci", "audio_usb", "audio_core"]),
+        "Network":   ("internet", [c for c in DATA.get("internet", DATA)
+                                   if c.startswith(("ethernet_", "wifi_"))] + ["wwan_modems"]),
+        "Bluetooth": ("internet", ["bluetooth"]),
+        "Drives":    ("unclassified", ["storage_sata", "storage_pata", "storage_scsi",
+                                       "storage_nvme", "storage_mmc", "raid"]),
+        "USB & input": ("unclassified", ["usb", "input_hid", "input_touch"]),
+        "Sensors":   ("unclassified", ["sensors_hwmon", "sensors_iio", "rtc"]),
+        "Security":  ("unclassified", ["watchdog", "tpm_ipmi", "hardware_crypto"]),
+        "Virtual":   ("unclassified", ["virtualization"]),
+    }
+
+    used = {c for _, cats in DEVICES.values() for c in cats}
+    DEVICES["Other"] = ("unclassified", [c for c in DATA.get("unclassified", DATA) if c not in used])
+
+    def menu(title, items, zero):
+        print("╔═" + title)
+        for i, it in enumerate(items, 1):
+            print(f"╠══ {i}. {it}")
+        print(f"╚═ 0. {zero}")
+        while True:
+            v = input(": ").strip()
+            if v.isdigit() and int(v) <= len(items):
+                return None if v == "0" else int(v) - 1
+            print(f"  Enter 0..{len(items)}")
+
+    selected = []
+    while True:
+        n = menu("Select device", list(DEVICES), "Start build")
+        if n is None:
+            if input("!!WARNING!! it's operation long 15-30 minutes (depenched for your processor)?[y/n]").lower() == "y":
+                break
+            continue
+        label, (group, cats) = list(DEVICES.items())[n]
+        c = menu(f"Device {label}", cats, "Back")
+        if c is None:
+            continue
+        cfgs = DATA.get(group, DATA).get(cats[c], [])
+        for i, cfg in enumerate(cfgs, 1):
+            sep = "╚═" if i == len(cfgs) else "╠══"
+            print(f"{sep} {i}. {cfg}")
+        v = input("number or all: ").strip()
+        if v == "all":
+            picked = cfgs
+        elif v.isdigit() and 1 <= int(v) <= len(cfgs):
+            picked = [cfgs[int(v) - 1]]
+        else:
+            picked = []
+        if picked:
+            selected += picked
+            print(f"{len(picked)} selected, total {len(selected)}")
+
+    lines = []
+    for c in base + selected:
+        line = c if c.endswith("=y") else c + "=y"
+        if line not in lines:
+            lines.append(line)
+    config = 'config="""\n' + "\n".join(lines) + '\n"""'
+    os.chdir(os.path.expanduser (f"~/l3c/{name_tar}"))
+    with open(".config", "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    subprocess.run(["make", "olddefconfig"])
+    subprocess.run(["make", "-j$(nproc)"])
+    subprocess.run(["make", "modules"])
+    subprocess.run(["make", "bindeb-pkg"])
+    if len(name_tar) < 8:
+        print(f"New kernel has build, path: /lib/modules/{name_tar}.0")
+    elif len(name_tar) == 8:
+        print(f"New kernel has build, path: /lib/modules/{name_tar}")
+    activate = (input("Do you want activate new kernel?[y/n]").lower())
+    if activate == "y":
+        os.chdir(os.path.expanduser (f"~/l3c"))
+        subprocess.run(["sudo", "dpkg", "-i", "*.deb"])
+        subprocess.run(["sudo", "update-grub"])
+        print("System need reboot for choose new kernel")
+        reboot = (input("Reboot system now?[y/n]").lower())
+        if reboot == "y":
+            subprocess.run(["sudo", "reboot"])
+        elif reboot == "n":
+            print(f"reboot system and choose new kernel({name_tar}) in groob")
+    elif activate == "n":
+        print("New kernel isn`t activate")
     
 

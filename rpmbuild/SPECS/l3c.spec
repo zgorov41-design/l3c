@@ -1,5 +1,5 @@
 Name:           l3c
-Version:        1.0
+Version:        2.0
 Release:        1
 Summary:        L3C project with shell launcher
 License:        MIT
