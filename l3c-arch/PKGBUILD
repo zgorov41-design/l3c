@@ -1,0 +1,15 @@
+pkgname=l3c
+pkgver=1.0
+pkgrel=1
+pkgdesc="L3C project with shell launcher"
+arch=('any')
+url="https://github.com/zgorov41-design/l3c"
+license=('MIT')
+depends=('python' 'inxi')
+
+package() {
+    install -Dm755 "$startdir/l3c-launcher" "$pkgdir/usr/bin/l3c"
+    install -dm755 "$pkgdir/opt/l3c"
+    cp -a "$startdir/l3c/." "$pkgdir/opt/l3c/"
+}
+
